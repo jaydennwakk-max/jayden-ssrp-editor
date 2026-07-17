@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jayden SSRP Editor</title>
+    <style>
+        :root {
+            --bg-main: #1a1e29;
+            --bg-panel: #262c3f;
+            --text-color: #d1d5db;
+            --border-color: #3b4256;
+            --btn-blue: #007bff;
+            --btn-blue-hover: #0056b3;
+            --btn-gray: #4b5563;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            background-color: var(--bg-panel);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .nav-title {
+            font-weight: bold;
+            font-size: 18px;
+            color: white;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-blue { background-color: var(--btn-blue); }
+        .btn-blue:hover { background-color: var(--btn-blue-hover); }
+        .btn-gray { background-color: var(--btn-gray); }
+
+        input[type="file"] { display: none; }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .preview-section {
+            background-color: var(--bg-panel);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            display: flex;
+            gap: 20px;
+            align-items: stretch;
+            overflow: hidden;
+            min-height: 450px;
+        }
+
+        /* SIDEBAR INFO SEBELAH KIRI */
+        .info-sidebar {
+            flex: 1;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+            max-width: 320px;
+        }
+
+        .info-sidebar h3 {
+            color: white;
+            font-size: 16px;
+            border-bottom: 2px solid var(--btn-blue);
+            padding-bottom: 5px;
+        }
+
+        .info-sidebar strong {
+            color: white;
+        }
+
+        .canvas-container {
+            flex: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-right: 120px; /* Jarak agar kanvas tidak tertutup D-Pad */
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            background-color: #000;
+            border: 2px solid var(--border-color);
+            cursor: grab;
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        /* D-PAD CONTROLS */
+        .d-pad-container {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: grid;
+            grid-template-columns: repeat(3, 40px);
+            grid-template-rows: repeat(3, 40px);
+            gap: 5px;
+            background: rgba(38, 44, 63, 0.9);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            z-index: 10;
+        }
+
+        .d-pad-btn {
+            background: #374151;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .d-pad-btn:hover { background: #4b5563; }
+        .d-pad-btn:active { background: var(--btn-blue); }
+        
+        #btn-up { grid-column: 2; grid-row: 1; }
+        #btn-left { grid-column: 1; grid-row: 2; }
+        #btn-reset { grid-column: 2; grid-row: 2; font-size: 14px; }
+        #btn-right { grid-column: 3; grid-row: 2; }
+        #btn-down { grid-column: 2; grid-row: 3; }
+
+        .panels-wrapper {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .panel {
+            background-color: var(--bg-panel);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            flex: 1;
+        }
+
+        .textareas-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #9ca3af;
+        }
+
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 5px;
+            outline: none;
+        }
+        
+        textarea {
+            resize: vertical;
+            height: 150px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .radio-group label { margin-bottom: 0; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: white;}
+        
+        .size-inputs {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <label for="uploadImg" class="btn btn-gray">📁 Upload Gambar</label>
+        <input type="file" id="uploadImg" accept="image/*">
+        
+        <div class="nav-title">Jayden SSRP Editor</div>
+        
+        <button class="btn btn-blue" id="btnSave">💾 Simpan Gambar</button>
+    </div>
+
+    <div class="main-container">
+        
+        <div class="preview-section">
+            <div class="info-sidebar">
+                <h3>Tentang Web Ini</h3>
+                <p><strong>Fungsi Web:</strong> Web ini dirancang khusus sebagai alat bantu instan untuk mengedit teks roleplay ke atas gambar latar tangkapan layar (screenshot ingame) agar menjadi sebuah hasil Screenshot Roleplay (SSRP) yang bersih dan rapi.</p>
+                <p><strong>Digunakan Untuk:</strong> Mempermudah para player game berbasis RP (seperti GTA SAMP / MTA) dalam merancang bahan bukti aktivitas roleplay karakter mereka untuk kebutuhan dokumen faksi, post forum, atau galeri pribadi tanpa ribet membuka aplikasi editing berat.</p>
+                <p><strong>Lisensi:</strong> Web ini disediakan secara <strong>100% GRATIS</strong> untuk semua orang tanpa pungutan biaya apa pun.</p>
+                <p><strong>Pelaporan Bug:</strong> Apabila kamu menemukan kendala teknis atau bug sistem di dalam web tool ini, silakan hubungi pengembang langsung melalui PM Discord ke: <strong>yvoiiddd</strong> atau <strong>feyye</strong>.</p>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="ssrpCanvas"></canvas>
+            </div>
+            
+            <div class="d-pad-container">
+                <button class="d-pad-btn" id="btn-up">↑</button>
+                <button class="d-pad-btn" id="btn-left">←</button>
+                <button class="d-pad-btn" id="btn-reset">↻</button>
+                <button class="d-pad-btn" id="btn-right">→</button>
+                <button class="d-pad-btn" id="btn-down">↓</button>
+            </div>
+        </div>
+
+        <div class="panels-wrapper">
+            
+            <div class="panel">
+                <label>Masukan Nama Character</label>
+                <input type="text" id="charName" placeholder="Jayden Alexander" style="margin-bottom: 15px;">
+                
+                <label>Ukuran Font (<span id="fontSizeDisplay">14</span>px)</label>
+                <input type="range" id="fontSize" min="10" max="30" value="14" style="margin-bottom: 15px;">
+
+                <label>Ukuran Gambar / Kanvas (Resize)</label>
+                <select id="canvasSizePreset">
+                    <option value="original">Ikuti Gambar Asli</option>
+                    <option value="1280x720">HD (1280 x 720) 16:9</option>
+                    <option value="800x600">SAMP Classic (800 x 600) 4:3</option>
+                    <option value="1024x768">SAMP Medium (1024 x 768) 4:3</option>
+                    <option value="custom">Kustom Ukuran Sendiri</option>
+                </select>
+                
+                <div class="size-inputs" id="customSizeFields" style="display: none;">
+                    <input type="text" id="customWidth" placeholder="Lebar (px)" value="800">
+                    <input type="text" id="customHeight" placeholder="Tinggi (px)" value="600">
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <label style="color: white; font-weight: bold;">Pilih Objek Untuk Digeser (D-Pad):</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="textSelect" value="1" checked> Text 1</label>
+                        <label><input type="radio" name="textSelect" value="2"> Text 2</label>
+                        <label><input type="radio" name="textSelect" value="3"> Watermark</label>
+                    </div>
+                </div>
+
+                <hr style="border-color: var(--border-color); margin: 20px 0;">
+                <label style="color: white; font-weight: bold; margin-bottom: 10px;">⚙️ Pengaturan Watermark</label>
+                
+                <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="showWatermark" checked style="width: 16px; height: 16px; cursor: pointer;">
+                    <label for="showWatermark" style="margin-bottom: 0; color: white; cursor: pointer;">Tampilkan Watermark</label>
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <label>Tipe Watermark</label>
+                    <select id="watermarkType">
+                        <option value="text">Teks / Tulisan</option>
+                        <option value="image">Gambar / Logo</option>
+                    </select>
+                </div>
+
+                <div id="wmTextFields" style="margin-bottom: 12px;">
+                    <label>Teks Watermark</label>
+                    <input type="text" id="watermarkText" value="Jayden-SSRP" placeholder="Ketik teks watermark...">
+                </div>
+
+                <div id="wmImageFields" style="margin-bottom: 12px; display: none;">
+                    <label>Upload Logo Watermark</label>
+                    <label for="uploadWM" class="btn btn-gray" style="display: inline-flex; padding: 8px 15px; font-size: 13px;">📁 Pilih Gambar</label>
+                    <input type="file" id="uploadWM" accept="image/*">
+                    <span id="wmFileName" style="font-size: 12px; margin-left: 8px; color: #9ca3af; display: block; margin-top: 5px;">Belum ada gambar logo</span>
+                </div>
+
+                <div style="margin-top: 20px; font-size: 12px; color: #a3a3a3;">
+                    💡 <b>Tips:</b> Gunakan <i>Scroll Mouse</i> pada gambar untuk Zoom In/Out, lalu <i>Klik & Tahan</i> untuk menggeser posisinya.
+                </div>
+            </div>
+
+            <div class="textareas-panel">
+                <div>
+                    <label>Text 1 (Atas) - Gunakan /me, /do, atau kalimat dialog biasa</label>
+                    <textarea id="text1Input" placeholder="Ketik text atas di sini...&#10;Contoh: /me mengambil kotak spareparts.&#10;Contoh dialog otomatis: Ada yang bisa saya bantu?"></textarea>
+                </div>
+                <div>
+                    <label>Text 2 (Bawah) - Gunakan /me, /do, atau kalimat dialog biasa</label>
+                    <textarea id="text2Input" placeholder="Ketik text bawah di sini...&#10;Contoh: /do Apakah bagasi mobil sudah terbuka?&#10;Contoh dialog otomatis: Tunggu sebentar."></textarea>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('ssrpCanvas');
+    const ctx = canvas.getContext('2d');
+    const uploadImg = document.getElementById('uploadImg');
+    const btnSave = document.getElementById('btnSave');
+    const charNameInput = document.getElementById('charName');
+    const fontSizeInput = document.getElementById('fontSize');
+    const fontSizeDisplay = document.getElementById('fontSizeDisplay');
+    const text1Input = document.getElementById('text1Input');
+    const text2Input = document.getElementById('text2Input');
+    const radioSelect = document.getElementsByName('textSelect');
+    
+    // Resize Elements
+    const canvasSizePreset = document.getElementById('canvasSizePreset');
+    const customSizeFields = document.getElementById('customSizeFields');
+    const customWidthInput = document.getElementById('customWidth');
+    const customHeightInput = document.getElementById('customHeight');
+
+    // Watermark Elements
+    const showWatermarkCheckbox = document.getElementById('showWatermark');
+    const watermarkTypeSelect = document.getElementById('watermarkType');
+    const watermarkTextInput = document.getElementById('watermarkText');
+    const uploadWM = document.getElementById('uploadWM');
+    const wmFileName = document.getElementById('wmFileName');
+    const wmTextFields = document.getElementById('wmTextFields');
+    const wmImageFields = document.getElementById('wmImageFields');
+
+    let bgImage = null;
+    let wmImage = null; 
+    
+    // State Zoom & Pan Gambar Latar
+    let imgScale = 1.0;
+    let imgOffsetX = 0;
+    let imgOffsetY = 0;
+    let isDraggingImg = false;
+    let startX = 0, startY = 0;
+    
+    // Posisi Default Teks & Watermark
+    let posText1 = { x: 25, y: 25 };
+    let posText2 = { x: 25, y: 525 };
+    let posWatermark = { x: 650, y: 500 }; 
+
+    // Set Default Awal Kanvas
+    canvas.width = 800;
+    canvas.height = 550;
+    clearCanvasWithMsg();
+
+    function clearCanvasWithMsg() {
+        ctx.fillStyle = "#161922";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#888";
+        ctx.font = "16px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("Silahkan upload gambar GTA kamu terlebih dahulu...", canvas.width/2, canvas.height/2);
+        ctx.textAlign = "left"; 
+    }
+
+    // 1. Upload Gambar Background
+    uploadImg.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            bgImage = new Image();
+            bgImage.onload = function() {
+                updateCanvasSize();
+            }
+            bgImage.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+    });
+
+    // 2. Upload Gambar Watermark
+    uploadWM.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        wmFileName.innerText = file.name;
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            wmImage = new Image();
+            wmImage.onload = function() {
+                renderCanvas();
+            }
+            wmImage.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+    });
+
+    // Toggle Tampilan Input Watermark
+    watermarkTypeSelect.addEventListener('change', function() {
+        if (this.value === 'text') {
+            wmTextFields.style.display = 'block';
+            wmImageFields.style.display = 'none';
+        } else {
+            wmTextFields.style.display = 'none';
+            wmImageFields.style.display = 'block';
+        }
+        renderCanvas();
+    });
+
+    showWatermarkCheckbox.addEventListener('change', renderCanvas);
+    watermarkTextInput.addEventListener('input', renderCanvas);
+
+    // 3. Fungsi Pengaturan Ukuran Kanvas (Resize)
+    function updateCanvasSize() {
+        if (!bgImage) return;
+
+        const mode = canvasSizePreset.value;
+        if (mode === 'original') {
+            canvas.width = bgImage.width;
+            canvas.height = bgImage.height;
+            customSizeFields.style.display = 'none';
+        } else if (mode === '1280x720') {
+            canvas.width = 1280;
+            canvas.height = 720;
+            customSizeFields.style.display = 'none';
+        } else if (mode === '800x600') {
+            canvas.width = 800;
+            canvas.height = 600;
+            customSizeFields.style.display = 'none';
+        } else if (mode === '1024x768') {
+            canvas.width = 1024;
+            canvas.height = 768;
+            customSizeFields.style.display = 'none';
+        } else if (mode === 'custom') {
+            customSizeFields.style.display = 'flex';
+            canvas.width = parseInt(customWidthInput.value) || 800;
+            canvas.height = parseInt(customHeightInput.value) || 600;
+        }
+
+        // Reset transformasi gambar latar saat ganti ukuran
+        imgScale = 1.0;
+        imgOffsetX = 0;
+        imgOffsetY = 0;
+
+        posText1 = { x: 25, y: 25 };
+        posText2 = { x: 25, y: canvas.height - 25 };
+        posWatermark = { x: canvas.width - 180, y: canvas.height - 50 };
+        renderCanvas();
+    }
+
+    canvasSizePreset.addEventListener('change', updateCanvasSize);
+    customWidthInput.addEventListener('input', updateCanvasSize);
+    customHeightInput.addEventListener('input', updateCanvasSize);
+
+    // FITUR MOUSE WHEEL & DRAG UNTUK GAMBAR
+    canvas.addEventListener('wheel', function(e) {
+        if (!bgImage) return;
+        e.preventDefault(); 
+
+        const zoomSpeed = 0.08;
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        const imgX = (mouseX - imgOffsetX) / imgScale;
+        const imgY = (mouseY - imgOffsetY) / imgScale;
+
+        if (e.deltaY < 0) {
+            imgScale *= (1 + zoomSpeed);
+        } else {
+            imgScale = Math.max(0.2, imgScale * (1 - zoomSpeed));
+        }
+
+        imgOffsetX = mouseX - imgX * imgScale;
+        imgOffsetY = mouseY - imgY * imgScale;
+
+        renderCanvas();
+    });
+
+    canvas.addEventListener('mousedown', function(e) {
+        if (!bgImage) return;
+        isDraggingImg = true;
+        startX = e.clientX - imgOffsetX;
+        startY = e.clientY - imgOffsetY;
+    });
+
+    canvas.addEventListener('mousemove', function(e) {
+        if (isDraggingImg && bgImage) {
+            imgOffsetX = e.clientX - startX;
+            imgOffsetY = e.clientY - startY;
+            renderCanvas();
+        }
+    });
+
+    window.addEventListener('mouseup', function() {
+        isDraggingImg = false;
+    });
+
+    // 4. Fungsi Rendering Gambar, Teks & Watermark
+    function renderCanvas() {
+        if (!bgImage) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.save();
+        ctx.drawImage(bgImage, imgOffsetX, imgOffsetY, canvas.width * imgScale, canvas.height * imgScale);
+        ctx.restore();
+
+        const baseFontSize = parseInt(fontSizeInput.value);
+        const scaleFactor = canvas.width / 800; 
+        const fontSize = baseFontSize * scaleFactor;
+
+        ctx.font = `bold ${fontSize}px Arial, Helvetica, sans-serif`;
+        ctx.textBaseline = "top";
+        
+        ctx.lineWidth = 3.0 * scaleFactor; 
+        ctx.strokeStyle = "black";
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        const lineHeight = fontSize + (6 * scaleFactor);
+        
+        let charName = charNameInput.value.trim();
+        if (!charName) {
+            charName = charNameInput.placeholder.replace(/_/g, ' ');
+        } else {
+            charName = charName.replace(/_/g, ' ');
+        }
+
+        // Gambar Text 1 dan Text 2
+        drawTextLines(text1Input.value, posText1.x, posText1.y, lineHeight, charName, false);
+        drawTextLines(text2Input.value, posText2.x, posText2.y, lineHeight, charName, true);
+
+        // HAK GAMBAR WATERMARK (JIKA DICHECKED)
+        if (showWatermarkCheckbox.checked) {
+            ctx.save();
+            if (watermarkTypeSelect.value === 'text') {
+                const wmText = watermarkTextInput.value.trim() || "WATERMARK";
+                ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+                ctx.lineWidth = 3.0 * scaleFactor;
+                ctx.strokeStyle = "black";
+                ctx.strokeText(wmText, posWatermark.x, posWatermark.y);
+                ctx.fillStyle = "rgba(255, 255, 255, 0.65)"; 
+                ctx.fillText(wmText, posWatermark.x, posWatermark.y);
+            } else if (watermarkTypeSelect.value === 'image' && wmImage) {
+                const maxWMWidth = 140 * scaleFactor;
+                const wmScale = maxWMWidth / wmImage.width;
+                const wmWidth = wmImage.width * wmScale;
+                const wmHeight = wmImage.height * wmScale;
+                ctx.globalAlpha = 0.6; 
+                ctx.drawImage(wmImage, posWatermark.x, posWatermark.y, wmWidth, wmHeight);
+            }
+            ctx.restore();
+        }
+    }
+
+    // 5. Parser Khusus Warna & Format Perintah GTA
+    function drawTextLines(rawText, startX, startY, lineHeight, charName, isBottomAnchored) {
+        const lines = rawText.split('\n').filter(line => line.trim() !== "");
+        
+        const totalHeight = lines.length * lineHeight;
+        let currentY = isBottomAnchored ? (startY - totalHeight + lineHeight) : startY;
+
+        lines.forEach(line => {
+            let textToDraw = line;
+            let color = "#FFFFFF"; 
+
+            if (line.startsWith('* ')) {
+                textToDraw = line;
+                color = "#b590e7"; 
+            }
+            else if (line.startsWith('/me ') || line.startsWith('/lme ')) {
+                const cmdLen = line.startsWith('/me ') ? 4 : 5;
+                textToDraw = `* ${charName} ${line.substring(cmdLen)}`;
+                color = "#b590e7"; 
+            } 
+            else if (line.startsWith('/do ') || line.startsWith('/ldo ')) {
+                const cmdLen = line.startsWith('/do ') ? 4 : 5;
+                textToDraw = `* ${line.substring(cmdLen)} ((${charName}))`;
+                color = "#b590e7"; 
+            } 
+            else if (line.startsWith('/m ') || line.startsWith('/megaphone ')) {
+                const cmdLen = line.startsWith('/m ') ? 3 : 11;
+                textToDraw = `[Megaphone] ${charName}: ${line.substring(cmdLen)}`;
+                color = "#FFFF00"; 
+            }
+            else {
+                if (!line.includes("says:") && !line.startsWith(charName)) {
+                    textToDraw = `${charName} says: ${line}`;
+                }
+                color = "#FFFFFF";
+            }
+
+            ctx.strokeText(textToDraw, startX, currentY);
+            ctx.fillStyle = color;
+            ctx.fillText(textToDraw, startX, currentY);
+
+            currentY += lineHeight;
+        });
+    }
+
+    // 6. D-PAD Controls & Target Pemindahan Objek
+    function getSelectedTextPos() {
+        let selected = 1;
+        radioSelect.forEach(radio => { if(radio.checked) selected = parseInt(radio.value); });
+        if (selected === 1) return posText1;
+        if (selected === 2) return posText2;
+        return posWatermark; 
+    }
+
+    const moveStep = 8; 
+
+    document.getElementById('btn-up').onclick = () => { getSelectedTextPos().y -= moveStep; renderCanvas(); };
+    document.getElementById('btn-down').onclick = () => { getSelectedTextPos().y += moveStep; renderCanvas(); };
+    document.getElementById('btn-left').onclick = () => { getSelectedTextPos().x -= moveStep; renderCanvas(); };
+    document.getElementById('btn-right').onclick = () => { getSelectedTextPos().x += moveStep; renderCanvas(); };
+    
+    document.getElementById('btn-reset').onclick = () => {
+        let selected = 1;
+        radioSelect.forEach(radio => { if(radio.checked) selected = parseInt(radio.value); });
+        
+        if(selected === 1) { 
+            posText1 = { x: 25, y: 25 }; 
+        } else if(selected === 2) { 
+            posText2 = { x: 25, y: canvas.height - 25 }; 
+        } else {
+            posWatermark = { x: canvas.width - 180, y: canvas.height - 50 };
+        }
+        renderCanvas();
+    };
+
+    // Live Event Listener
+    text1Input.addEventListener('input', renderCanvas);
+    text2Input.addEventListener('input', renderCanvas);
+    charNameInput.addEventListener('input', renderCanvas);
+    fontSizeInput.addEventListener('input', function() {
+        fontSizeDisplay.innerText = this.value;
+        renderCanvas();
+    });
+
+    // 7. Simpan Hasil Edit
+    btnSave.addEventListener('click', function() {
+        if (!bgImage) {
+            alert("Harap upload gambar latar terlebih dahulu!");
+            return;
+        }
+        const link = document.createElement('a');
+        link.download = 'Jayden-SSRP.png'; 
+        link.href = canvas.toDataURL('image/png', 1.0);
+        link.click();
+    });
+</script>
+
+</body>
+</html>
